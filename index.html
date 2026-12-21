@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>أهلنا</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script src="config.js"></script>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="band"><header>
+  <div>
+    <h1>أهلنا</h1>
+    <p class="sub">سجّل الوارد والمصروف بالتاريخ الذي تختاره، والحساب يطلع تلقائياً. كل تاريخ يقبل وارد واحد وصرفيات وحدة.</p>
+  </div>
+  <div id="status">جاري تحميل البيانات…</div>
+</header>
+<nav class="tabs" aria-label="الأقسام">
+  <a href="#home" data-v="home">الرئيسية</a>
+  <a href="#entries" data-v="entries">الإدخالات</a>
+  <a href="#debts" data-v="debts">الديون</a>
+  <a href="#year" data-v="year">السنة</a>
+</nav></div>
+<main>
+
+<section class="panel" id="login" hidden style="max-width:460px;margin:24px auto">
+  <h2>الدخول</h2>
+  <p class="sub" style="margin:0 0 6px">اكتب الرمز السري مرة وحدة، والمتصفح يحفظه.</p>
+  <form id="lf" novalidate>
+    <div id="apiWrap" hidden><label for="lApi">رابط السكربت (Web app URL)</label><input id="lApi" dir="ltr" autocomplete="off"></div>
+    <label for="lKey">الرمز السري</label>
+    <input id="lKey" type="password" autocomplete="current-password">
+    <div class="actions"><button class="btn" type="submit">دخول</button></div>
+    <div id="lMsg" role="status" style="min-height:22px;font-size:14px;margin-top:8px;color:var(--out)"></div>
+  </form>
+</section>
+
+<div id="app" hidden>
+<section class="panel" data-view="home" aria-labelledby="st" style="margin-bottom:16px">
+  <div class="toolbar">
+    <h2 id="st" style="margin:0">الملخص العام</h2>
+    <select id="per" aria-label="الفترة"><option value="all">كل الفترة</option></select>
+  </div>
+  <div class="sumgrid">
+    <div class="kpi"><span>الوارد الكلي</span><b id="sIn" class="pos">0</b></div>
+    <div class="kpi"><span>الصرفيات الكلية</span><b id="sOut" class="neg">0</b></div>
+    <div class="kpi"><span>صافي الربح</span><b id="sNet">0</b></div>
+    <div class="kpi"><span>الديون (غير مسددة)</span><b id="sDebt">0</b></div>
+    <div class="kpi"><span>الصافي بعد الديون</span><b id="sAfter">0</b></div>
+  </div>
+  <p class="sub" id="sNote" style="font-size:14px;margin:6px 0 0"></p>
+</section>
+
+<div class="grid" data-view="home">
+  <section class="panel" aria-labelledby="ft">
+    <h2 id="ft">إدخال جديد</h2>
+    <form id="f" novalidate>
+      <div class="seg" role="group" aria-label="النوع">
+        <button type="button" class="in" id="tIn" aria-pressed="true">وارد</button>
+        <button type="button" class="out" id="tOut" aria-pressed="false">صرفيات</button>
+      </div>
+      <div class="row2">
+        <div><label for="fDate">التاريخ</label><input type="date" id="fDate" required></div>
+        <div><label for="fAmt">المبلغ (دينار)</label><input id="fAmt" inputmode="numeric" placeholder="25,000" autocomplete="off" required></div>
+      </div>
+      <label for="fCat">التصنيف</label>
+      <select id="fCat"></select>
+      <label for="fNote">ملاحظات</label>
+      <input id="fNote" list="notes" placeholder="مثلاً: مسواك جميلة" autocomplete="off">
+      <datalist id="notes"></datalist>
+      <div class="actions">
+        <button class="btn" id="save" type="submit">حفظ</button>
+        <button class="btn ghost" id="cancel" type="button" hidden>إلغاء التعديل</button>
+      </div>
+      <div id="msg" role="status"></div>
+      <button class="btn ghost" id="dupEdit" type="button" hidden>عدّل الإدخال الموجود</button>
+    </form>
+  </section>
+
+  <section class="panel" aria-labelledby="mt">
+    <div class="toolbar">
+      <h2 id="mt" style="margin:0">ملخص الشهر</h2>
+      <div class="month">
+        <button type="button" id="prev" aria-label="الشهر السابق">›</button>
+        <input type="month" id="mon" aria-label="الشهر">
+        <button type="button" id="next" aria-label="الشهر التالي">‹</button>
+      </div>
+    </div>
+    <div class="incrow"><label for="incF">فلتر الوارد</label><select id="incF"><option value="all">كل الوارد</option></select></div>
+    <div class="kpis">
+      <div class="kpi"><span id="kInL">الوارد</span><b id="kIn" class="pos">0</b></div>
+      <div class="kpi"><span>صرفيات ثابتة</span><b id="kFix">0</b></div>
+      <div class="kpi"><span>صرفيات متغيرة</span><b id="kVar">0</b></div>
+      <div class="kpi"><span>الصافي</span><b id="kNet">0</b></div>
+    </div>
+    <svg id="chart" role="img" aria-label="الوارد والصرفيات لكل يوم"></svg>
+    <div class="legend"><span><i style="background:var(--in)"></i><span id="lgIn">وارد</span></span><span><i style="background:var(--out)"></i>صرفيات</span></div>
+    <h3 class="bh">الوارد حسب التصنيف</h3>
+    <div class="year" id="incBy"></div>
+  </section>
+</div>
+
+<section class="panel sec" data-view="entries" aria-labelledby="lt">
+  <div class="toolbar">
+    <h2 id="lt" style="margin:0">إدخالات الشهر</h2>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <select id="flt" aria-label="عرض"><option value="all">الكل</option><option value="in">الوارد فقط</option><option value="out">الصرفيات فقط</option></select>
+      <button class="btn ghost" id="copy" type="button">نسخ الشهر (Excel)</button>
+    </div>
+  </div>
+  <div id="list"></div>
+</section>
+
+<section class="panel sec" data-view="debts" aria-labelledby="dt">
+  <div class="toolbar"><h2 id="dt" style="margin:0">الديون</h2><b id="dTot"></b></div>
+  <form id="df" class="debtf" novalidate>
+    <div><label for="dKind">النوع</label><select id="dKind"><option value="on">دين علينا (يُخصم من الصافي)</option><option value="for">دين إلنا (عند الزبائن)</option></select></div>
+    <div><label for="dDate">التاريخ</label><input type="date" id="dDate"></div>
+    <div><label for="dAmt">المبلغ</label><input id="dAmt" inputmode="numeric" autocomplete="off" placeholder="75,000"></div>
+    <div><label for="dDesc">الوصف</label><input id="dDesc" autocomplete="off" placeholder="مثلاً: كيترنك وفرة"></div>
+    <button class="btn" type="submit" id="dSave">إضافة دين</button>
+  </form>
+  <div id="dMsg" role="status" style="min-height:22px;font-size:14px;margin-top:8px"></div>
+  <div id="dList"></div>
+</section>
+
+<section class="panel sec" data-view="year" aria-labelledby="yt">
+  <div class="toolbar"><h2 id="yt" style="margin:0">صافي أشهر السنة</h2><b id="yTot"></b></div>
+  <div class="year" id="year"></div>
+</section>
+<p class="sub" style="text-align:center;font-size:13px;margin-top:20px"><button class="btn ghost" id="logout" type="button" style="min-height:36px;font-size:13px">خروج من هذا الجهاز</button></p>
+</div>
+</main>
+<script src="store.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
