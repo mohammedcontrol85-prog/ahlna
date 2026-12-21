@@ -3,6 +3,9 @@
  * الشيت فيه تبويبين: entries و debts (الصف الأول عناوين الأعمدة).
  * الرمز السري يتخزن في Script Properties باسم KEY.
  */
+// معرّف ملف «أهلنا - بيانات الموقع» بالدرايف
+const SHEET_ID = '1-Wbx20-V9e8WsaSSOvGU05_KFrSomm9Jv8qaRoJOoJ4';
+
 const COLS = {
   entries: ['id', 'type', 'date', 'amount', 'cat', 'note', 'at'],
   debts: ['id', 'kind', 'date', 'amount', 'desc', 'paid', 'at'],
@@ -19,7 +22,7 @@ function checkKey_(key) {
 
 function sheet_(name) {
   if (!COLS[name]) throw new Error('bad_collection');
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = SpreadsheetApp.openById(SHEET_ID);
   let sh = ss.getSheetByName(name);
   if (!sh) {
     sh = ss.insertSheet(name);
