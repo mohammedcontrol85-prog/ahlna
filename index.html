@@ -107,11 +107,13 @@
 <section class="panel sec" data-view="entries" aria-labelledby="lt">
   <div class="toolbar">
     <h2 id="lt" style="margin:0">إدخالات الشهر</h2>
+    <div class="month"><button type="button" id="ePrev" aria-label="الشهر السابق">›</button><select id="eMon" aria-label="اختر الشهر"></select><button type="button" id="eNext" aria-label="الشهر التالي">‹</button></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <select id="flt" aria-label="عرض"><option value="all">الكل</option><option value="in">الوارد فقط</option><option value="out">الصرفيات فقط</option></select>
       <button class="btn ghost" id="copy" type="button">نسخ الشهر (Excel)</button>
     </div>
   </div>
+  <div id="eMsg" role="status" style="min-height:22px;font-size:14px;color:var(--in)"></div>
   <div id="list"></div>
 </section>
 
