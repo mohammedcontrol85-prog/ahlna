@@ -9,7 +9,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const toNum=s=>{s=String(s).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[^\d.]/g,"");return parseFloat(s)||0};
 const isFixed=c=>/ثابتة/.test(c);
 
-let db=null,col=null,rows=[],type="in",editId=null,busy=false;
+let db=null,col=null,rows=[],type="in",editId=null,busy=false,backTo="";
 $("fDate").value=today();
 $("mon").value=today().slice(0,7);
 
@@ -36,7 +36,7 @@ $("f").addEventListener("submit",async e=>{
   const data={type,date,amount:amt,cat,note:$("fNote").value.trim().slice(0,200),at:Date.now()};
   busy=true;$("save").disabled=true;$("save").textContent="جاري الحفظ…";
   try{
-    if(editId){await col.doc(editId).set(data);say("تم تعديل الإدخال")}
+    if(editId){await col.doc(editId).set(data);say("تم تعديل الإدخال");if(backTo)$("eMsg").textContent="تم تعديل الإدخال ✓"}
     else{await col.add(data);say((type==="in"?"وارد ":"صرفيات ")+fmt(amt)+" بتاريخ "+date+" — تم الحفظ")}
     $("fAmt").value="";$("fNote").value="";endEdit();
     if(date.slice(0,7)!==$("mon").value){$("mon").value=date.slice(0,7);render()}
@@ -44,7 +44,11 @@ $("f").addEventListener("submit",async e=>{
   }catch(err){say("تعذّر الحفظ، تأكد من الإنترنت وحاول مرة ثانية",1)}
   finally{busy=false;$("save").disabled=false;$("save").textContent=editId?"حفظ التعديل":"حفظ"}
 });
-function endEdit(){editId=null;$("save").textContent="حفظ";$("cancel").hidden=true}
+function endEdit(){editId=null;$("save").textContent="حفظ";$("cancel").hidden=true;if(backTo){const b=backTo;backTo="";location.hash=b}}
+function fillEMon(mon){const set=new Set(rows.map(r=>r.date.slice(0,7)));set.add(mon);const ms=[...set].sort().reverse(),key=ms.join(","),s=$("eMon");if(s.dataset.k!==key){s.innerHTML=ms.map(m=>`<option value="${m}">${MONTHS[+m.slice(5)-1]} ${m.slice(0,4)}</option>`).join("");s.dataset.k=key}s.value=mon;$("lt").textContent="إدخالات "+MONTHS[+mon.slice(5)-1]+" "+mon.slice(0,4)}
+$("eMon").addEventListener("change",e=>{$("eMsg").textContent="";$("mon").value=e.target.value;render()});
+$("ePrev").addEventListener("click",()=>{$("eMsg").textContent="";shift(-1)});
+$("eNext").addEventListener("click",()=>{$("eMsg").textContent="";shift(1)});
 $("cancel").addEventListener("click",()=>{endEdit();$("fAmt").value="";$("fNote").value="";say("")});
 
 function shift(d){let [y,m]=$("mon").value.split("-").map(Number);m+=d;if(m<1){m=12;y--}if(m>12){m=1;y++}$("mon").value=y+"-"+pad(m);render()}
@@ -60,7 +64,7 @@ $("incBy").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.pre
 function sums(list){let i=0,f=0,v=0;for(const r of list){if(r.type==="in")i+=r.amount;else if(isFixed(r.cat))f+=r.amount;else v+=r.amount}return{i,f,v,n:i-f-v}}
 
 function render(){
-  const mon=$("mon").value||today().slice(0,7);
+  const mon=$("mon").value||today().slice(0,7);fillEMon(mon);
   const mrows=rows.filter(r=>r.date.slice(0,7)===mon).sort((a,b)=>b.date.localeCompare(a.date)||b.at-a.at);
   const s=sums(mrows);
   const incCats=[...new Set([...CATS.in,...rows.filter(r=>r.type==="in").map(r=>r.cat)])].filter(Boolean);
@@ -83,14 +87,14 @@ function render(){
   $("year").innerHTML=ms.map((m,k)=>`<div class="yr"><span>${MONTHS[k]}</span><div class="bar"><i style="width:${Math.abs(m.n)/mx*100}%;background:${m.n<0?"var(--out)":"var(--in)"}"></i></div><b class="${m.n<0?"neg":""}">${m.i||m.f||m.v?fmt(m.n):"—"}</b></div>`).join("");
 }
 
-function startEdit(id){const r=rows.find(x=>x.id===id);if(!r)return;if(location.hash!=="#home"&&location.hash!=="")location.hash="#home";editId=r.id;setType(r.type,r.cat);$("fDate").value=r.date;$("fAmt").value=fmt(r.amount);$("fNote").value=r.note||"";$("save").textContent="حفظ التعديل";$("cancel").hidden=false;say("تعدّل الإدخال الآن");$("fAmt").focus();window.scrollTo({top:0,behavior:"smooth"})}
+function startEdit(id){const r=rows.find(x=>x.id===id);if(!r)return;backTo=location.hash==="#entries"?"#entries":"";if(location.hash!=="#home"&&location.hash!=="")location.hash="#home";editId=r.id;setType(r.type,r.cat);$("fDate").value=r.date;$("fAmt").value=fmt(r.amount);$("fNote").value=r.note||"";$("save").textContent="حفظ التعديل";$("cancel").hidden=false;say("تعدّل الإدخال الآن");$("fAmt").focus();window.scrollTo({top:0,behavior:"smooth"})}
 $("dupEdit").addEventListener("click",e=>startEdit(e.target.dataset.id));
 $("list").addEventListener("click",async e=>{
   const b=e.target.closest("button");if(!b)return;
   if(b.dataset.e)startEdit(b.dataset.e);
   if(b.dataset.d){
     if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="متأكد؟";setTimeout(()=>{if(b.isConnected){b.dataset.sure="";b.textContent="حذف"}},4000);return}
-    b.disabled=true;try{await col.doc(b.dataset.d).delete();say("تم الحذف")}catch{say("تعذّر الحذف",1);b.disabled=false}
+    b.disabled=true;try{await col.doc(b.dataset.d).delete();say("تم الحذف");$("eMsg").textContent="تم الحذف ✓"}catch{say("تعذّر الحذف",1);b.disabled=false}
   }
 });
 
