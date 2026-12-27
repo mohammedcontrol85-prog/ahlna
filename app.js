@@ -29,9 +29,11 @@ $("f").addEventListener("submit",async e=>{
   if(!date){say("اختر التاريخ",1);return}
   if(!amt){say("اكتب المبلغ",1);$("fAmt").focus();return}
   if(!col){say("الحفظ غير متاح الآن، جرّب بعد قليل",1);return}
-  const dup=rows.find(r=>r.type===type&&r.date===date&&r.id!==editId);
-  if(dup){say("بتاريخ "+date+" أكو "+(type==="in"?"وارد":"صرفيات")+" مسجّل ("+fmt(dup.amount)+"). ما ينقبل إدخال ثاني بنفس التاريخ، عدّل الموجود.",1);$("dupEdit").hidden=false;$("dupEdit").dataset.id=dup.id;return}
-  const data={type,date,amount:amt,cat:$("fCat").value,note:$("fNote").value.trim().slice(0,200),at:Date.now()};
+  const cat=$("fCat").value;
+  // الوارد: ينقبل أكثر من وارد بنفس اليوم إذا اختلف التصنيف. الصرفيات: وحدة لكل يوم.
+  const dup=rows.find(r=>r.type===type&&r.date===date&&r.id!==editId&&(type!=="in"||r.cat===cat));
+  if(dup){say(type==="in"?"بتاريخ "+date+" أكو وارد «"+cat+"» مسجّل ("+fmt(dup.amount)+"). ما ينقبل نفس التصنيف مرتين بنفس اليوم، عدّل الموجود أو اختار تصنيف ثاني.":"بتاريخ "+date+" أكو صرفيات مسجّلة ("+fmt(dup.amount)+"). ما ينقبل إدخال ثاني بنفس التاريخ، عدّل الموجود.",1);$("dupEdit").hidden=false;$("dupEdit").dataset.id=dup.id;return}
+  const data={type,date,amount:amt,cat,note:$("fNote").value.trim().slice(0,200),at:Date.now()};
   busy=true;$("save").disabled=true;$("save").textContent="جاري الحفظ…";
   try{
     if(editId){await col.doc(editId).set(data);say("تم تعديل الإدخال")}
