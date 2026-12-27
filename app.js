@@ -36,7 +36,7 @@ $("f").addEventListener("submit",async e=>{
   const data={type,date,amount:amt,cat,note:$("fNote").value.trim().slice(0,200),at:Date.now()};
   busy=true;$("save").disabled=true;$("save").textContent="جاري الحفظ…";
   try{
-    if(editId){await col.doc(editId).set(data);say("تم تعديل الإدخال");if(backTo)$("eMsg").textContent="تم تعديل الإدخال ✓"}
+    if(editId){await col.doc(editId).set(data);say("تم تعديل الإدخال");if(backTo&&$("eMsg"))$("eMsg").textContent="تم تعديل الإدخال ✓"}
     else{await col.add(data);say((type==="in"?"وارد ":"صرفيات ")+fmt(amt)+" بتاريخ "+date+" — تم الحفظ")}
     $("fAmt").value="";$("fNote").value="";endEdit();
     if(date.slice(0,7)!==$("mon").value){$("mon").value=date.slice(0,7);render()}
@@ -45,10 +45,14 @@ $("f").addEventListener("submit",async e=>{
   finally{busy=false;$("save").disabled=false;$("save").textContent=editId?"حفظ التعديل":"حفظ"}
 });
 function endEdit(){editId=null;$("save").textContent="حفظ";$("cancel").hidden=true;if(backTo){const b=backTo;backTo="";location.hash=b}}
-function fillEMon(mon){const set=new Set(rows.map(r=>r.date.slice(0,7)));set.add(mon);const ms=[...set].sort().reverse(),key=ms.join(","),s=$("eMon");if(s.dataset.k!==key){s.innerHTML=ms.map(m=>`<option value="${m}">${MONTHS[+m.slice(5)-1]} ${m.slice(0,4)}</option>`).join("");s.dataset.k=key}s.value=mon;$("lt").textContent="إدخالات "+MONTHS[+mon.slice(5)-1]+" "+mon.slice(0,4)}
-$("eMon").addEventListener("change",e=>{$("eMsg").textContent="";$("mon").value=e.target.value;render()});
-$("ePrev").addEventListener("click",()=>{$("eMsg").textContent="";shift(-1)});
-$("eNext").addEventListener("click",()=>{$("eMsg").textContent="";shift(1)});
+function fillEMon(mon){const set=new Set(rows.map(r=>r.date.slice(0,7)));set.add(mon);const ms=[...set].sort().reverse(),key=ms.join(",");
+  for(const id of ["eMon","hMon"]){const s=$(id);if(!s)continue;if(s.dataset.k!==key){s.innerHTML=ms.map(m=>`<option value="${m}">${MONTHS[+m.slice(5)-1]} ${m.slice(0,4)}</option>`).join("");s.dataset.k=key}s.value=mon}
+  if($("lt"))$("lt").textContent="إدخالات "+MONTHS[+mon.slice(5)-1]+" "+mon.slice(0,4)}
+const onEl=(id,ev,f)=>{const el=$(id);if(el)el.addEventListener(ev,f)};
+const pickMon=e=>{if($("eMsg"))$("eMsg").textContent="";$("mon").value=e.target.value;render()};
+onEl("eMon","change",pickMon);onEl("hMon","change",pickMon);
+onEl("ePrev","click",()=>{if($("eMsg"))$("eMsg").textContent="";shift(-1)});
+onEl("eNext","click",()=>{if($("eMsg"))$("eMsg").textContent="";shift(1)});
 $("cancel").addEventListener("click",()=>{endEdit();$("fAmt").value="";$("fNote").value="";say("")});
 
 function shift(d){let [y,m]=$("mon").value.split("-").map(Number);m+=d;if(m<1){m=12;y--}if(m>12){m=1;y++}$("mon").value=y+"-"+pad(m);render()}
@@ -94,7 +98,7 @@ $("list").addEventListener("click",async e=>{
   if(b.dataset.e)startEdit(b.dataset.e);
   if(b.dataset.d){
     if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="متأكد؟";setTimeout(()=>{if(b.isConnected){b.dataset.sure="";b.textContent="حذف"}},4000);return}
-    b.disabled=true;try{await col.doc(b.dataset.d).delete();say("تم الحذف");$("eMsg").textContent="تم الحذف ✓"}catch{say("تعذّر الحذف",1);b.disabled=false}
+    b.disabled=true;try{await col.doc(b.dataset.d).delete();say("تم الحذف");if($("eMsg"))$("eMsg").textContent="تم الحذف ✓"}catch{say("تعذّر الحذف",1);b.disabled=false}
   }
 });
 
